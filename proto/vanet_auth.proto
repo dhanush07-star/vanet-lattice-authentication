@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package vanet.auth.v1;
+
+message SignaturePayload {
+  string identity = 1;
+  int64 epoch = 2;
+  string message_json = 3;
+  repeated int64 z = 4;
+  repeated int64 r = 5;
+  int64 c = 6;
+}
+
+message BatchVerifyRequest {
+  repeated SignaturePayload signatures = 1;
+}
+
+message BatchVerifyResponse {
+  bool accepted = 1;
+  int64 batch_size = 2;
+  int64 bad_count = 3;
+  repeated string bad_identities = 4;
+}
+
+service FogVerifierService {
+  rpc VerifyBatch(BatchVerifyRequest) returns (BatchVerifyResponse);
+}

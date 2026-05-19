@@ -1,0 +1,65 @@
+services:
+  cloud-pkg:
+    build: .
+    command: uvicorn cloud_pkg_service.main:app --host 0.0.0.0 --port 8000
+    ports:
+      - "8000:8000"
+    environment:
+      SERVICE_NAME: cloud-pkg
+
+  obu-client:
+    build: .
+    command: uvicorn obu_client.main:app --host 0.0.0.0 --port 8002
+    ports:
+      - "8002:8002"
+    environment:
+      SERVICE_NAME: obu-client
+    depends_on:
+      - cloud-pkg
+
+  rsu-forwarder:
+    build: .
+    command: uvicorn rsu_forwarder.main:app --host 0.0.0.0 --port 8003
+    ports:
+      - "8003:8003"
+    environment:
+      SERVICE_NAME: rsu-forwarder
+    depends_on:
+      - obu-client
+
+  fog-verifier:
+    build: .
+    command: uvicorn fog_verifier.main:app --host 0.0.0.0 --port 8001
+    ports:
+      - "8001:8001"
+    environment:
+      SERVICE_NAME: fog-verifier
+    depends_on:
+      - cloud-pkg
+      - rsu-forwarder
+
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: vanet
+      POSTGRES_PASSWORD: vanet
+      POSTGRES_DB: vanet_auth
+    ports:
+      - "5432:5432"
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    ports:
+      - "6379:6379"
+
+  mqtt-broker:
+    image: eclipse-mosquitto:2
+    ports:
+      - "1883:1883"
+    volumes:
+      - ./docker/mosquitto.conf:/mosquitto/config/mosquitto.conf:ro
+
+volumes:
+  postgres_data:
